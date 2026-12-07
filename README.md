@@ -68,3 +68,8 @@ Longshot (https://longshot.magicbean.dev/install/) збирає гру з ваш
 - Тека на карті: `/kaihen/contents/0400486024DEC000`
 
 Це заміна файлів гри на Switch 2. Мова в грі: «Русский».
+
+### Без ручного введення (Kefir Hub 0.14.550+)
+
+Скопіюйте файл [`sd-card/config/kefir/folder_sync.d/zelda-oot-ua.json`](sd-card/config/kefir/folder_sync.d/zelda-oot-ua.json) на картку в `/config/kefir/folder_sync.d/`.
+Відкрийте Updater → Apps: запис з'явиться сам. Оновлення завантажить усі файли перекладу.
