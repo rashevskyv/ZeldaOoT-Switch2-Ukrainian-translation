@@ -25,7 +25,7 @@ import time
 import urllib.request
 import zipfile
 
-PATCHER_VERSION = "1.4.1"   # the patcher (this code); a frozen .exe downloads a newer one from GitHub at every start
+PATCHER_VERSION = "1.4.2"   # the patcher (this code); a frozen .exe downloads a newer one from GitHub at every start
 PROGRAM_VERSION = "2.0"     # the .exe program around it; changes only when the .exe is rebuilt
 
 
@@ -237,8 +237,14 @@ def tree_files(top):
     return found
 
 
+# Read only by the game without the update (cartridge 1.0.0), which gets the translation from Kefir Hub folder sync.
+# Every PC build is made from the package with the update, which has no such files.
+CART_ONLY = {"romfs/Mals/EUru.Product.100.sarc.zs",
+             "romfs/System/Resource/ResourceSizeTable.Product.100.Nin_Ounce_NVN2.rsizetable.zs"}
+
+
 def changed_files(repo):
-    return tree_files(os.path.join(repo, "files"))
+    return {rel: path for rel, path in tree_files(os.path.join(repo, "files")).items() if rel not in CART_ONLY}
 
 
 # -- state: what was built, from which translation version --------------------------------------------------------
