@@ -71,5 +71,7 @@ Longshot (https://longshot.magicbean.dev/install/) збирає гру з ваш
 
 ### Без ручного введення (Kefir Hub 0.14.550+)
 
-Скопіюйте файл [`sd-card/config/kefir/folder_sync.d/zelda-oot-ua.json`](sd-card/config/kefir/folder_sync.d/zelda-oot-ua.json) на картку в `/config/kefir/folder_sync.d/`.
+Скопіюйте файл [`sd-card/config/kefir/folder_sync.d/rashevskyv-ZeldaOoT-Switch2-Ukrainian-translation.json`](sd-card/config/kefir/folder_sync.d/rashevskyv-ZeldaOoT-Switch2-Ukrainian-translation.json) на картку в `/config/kefir/folder_sync.d/`.
+Патчер також створює `ISO\Zelda_OoT_UA_Switch2.kefir-sd.tar`: файли перекладу і цей запис.
+Закиньте архів на консоль по MTP (Kefir Hub 0.14.550+). Hub сам розпакує його на картку й додасть автооновлення (Updater → Apps).
 Відкрийте Updater → Apps: запис з'явиться сам. Оновлення завантажить усі файли перекладу.

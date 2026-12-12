@@ -20,12 +20,13 @@ import shutil
 import struct
 import subprocess
 import sys
+import tarfile
 import tempfile
 import time
 import urllib.request
 import zipfile
 
-PATCHER_VERSION = "1.4.2"   # the patcher (this code); a frozen .exe downloads a newer one from GitHub at every start
+PATCHER_VERSION = "1.5.0"   # the patcher (this code); a frozen .exe downloads a newer one from GitHub at every start
 PROGRAM_VERSION = "2.0"     # the .exe program around it; changes only when the .exe is rebuilt
 
 
@@ -244,7 +245,9 @@ CART_ONLY = {"romfs/Mals/EUru.Product.100.sarc.zs",
 
 
 def changed_files(repo):
-    return {rel: path for rel, path in tree_files(os.path.join(repo, "files")).items() if rel not in CART_ONLY}
+    # only romfs/ goes into the game; the rest (the mod's name and version) is for Kefir Hub on the console
+    return {rel: path for rel, path in tree_files(os.path.join(repo, "files")).items()
+            if rel.startswith("romfs/") and rel not in CART_ONLY}
 
 
 # -- state: what was built, from which translation version --------------------------------------------------------
@@ -1210,6 +1213,39 @@ def run_core(path, argv):
 MODES = {"gc_iso": patch_disc, "disc": patch_disc, "wiiu_files": patch_wiiu, "nup": patch_nup}
 
 
+def write_sd_tar(path, folders):
+    """An uncompressed .kefir-sd.tar (``{card folder: source folder}``): Kefir Hub unpacks it to the SD card when it
+    arrives over MTP."""
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with tarfile.open(path + ".tmp", "w") as archive:
+        for card, folder in folders.items():
+            for rel, file in sorted(tree_files(folder).items()):
+                archive.add(file, f"{card.strip('/')}/{rel}")
+    os.replace(path + ".tmp", path)
+
+
+def write_sync_manifest(root, config, name, remote_dir, local_dir):
+    """Kefir Hub folder sync: ``root`` is copied to the SD card; the Hub imports this entry (Updater > Apps),
+    deletes the file and then keeps ``local_dir`` equal to ``remote_dir`` of the repository."""
+    owner, repo = github_repo(config)
+    folder = os.path.join(root, "config", "kefir", "folder_sync.d")
+    os.makedirs(folder, exist_ok=True)
+    entry = {"name": name, "repo": f"{owner}/{repo}", "branch": config.get("branch", "main"),
+             "remote_dir": remote_dir, "local_dir": local_dir}
+    write_atomic(os.path.join(folder, f"{owner}-{repo}.json"), json.dumps(entry, ensure_ascii=False) + "\n")
+
+
+def write_console_build(config, manifest, repo):
+    """The Switch 2 mod for the console: ``files`` (with the mod's name and version) as
+    ``/kaihen/contents/<title id>``, plus the folder sync entry, in one .kefir-sd.tar."""
+    tar = os.path.join(INPUT, "Zelda_OoT_UA_Switch2.kefir-sd.tar")
+    local = f"/kaihen/contents/{manifest['title_id']}"
+    with tempfile.TemporaryDirectory() as card:
+        write_sync_manifest(card, config, "Zelda Ocarina of Time (UA)", "files", local)
+        write_sd_tar(tar, {"config": os.path.join(card, "config"), local: os.path.join(repo, "files")})
+    print(f"Для Switch: закиньте {tar} на консоль по MTP, Kefir Hub сам розпакує його на картку.\n")
+
+
 def main(argv):
     clean = "--clean" in argv
     remove_swap_backup()  # first, so a failing start still clears the .bak from an exe swap
@@ -1241,6 +1277,8 @@ def main(argv):
               + (f" ({head[:7]})" if head else " (версію репозиторію визначити не вдалося)"))
         print_news(config, store.get("_last_commit"), head)
         ctx = {"commit": head, "store": store, "clean": clean}
+        if config["mode"] == "nup":   # first: the console build needs no dump, only the translation files
+            write_console_build(config, manifest, repo)
         reference_file = os.path.join(repo, "longshot_romfs_files.txt")
         reference = set(open(reference_file, encoding="utf-8").read().split("\n")) - {""} if os.path.isfile(reference_file) else None
         longshot = (offer_longshot(changed_files(repo), manifest, store, reference, os.path.join(repo, "longshot"))
